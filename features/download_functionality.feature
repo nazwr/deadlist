@@ -2,11 +2,6 @@ Feature: Download functionality
   The Downloader should correctly download tracks and handle errors
   Files should be saved with proper naming conventions
 
-  Scenario: Construct download URL for show
-    Given a downloader for show "gd1977-05-08"
-    When the download URL is generated
-    Then the URL should be "https://archive.org/download/gd1977-05-08/"
-
   Scenario: File naming convention
     Given a downloader with path "/tmp/shows/barton-hall" and format "mp3"
     And a track with position "1", title "New Minglewood Blues", and filename "track01.mp3"
@@ -19,11 +14,12 @@ Feature: Download functionality
     When the file is downloaded
     Then the file should be saved as "5 -- Me & My Uncle > Big River.flac"
 
-  Scenario: Download URL combines base and filename
-    Given a downloader for show "gd1977-05-08"
-    And a track with filename "gd77-05-08d1t01.mp3"
-    When the download URL is constructed
-    Then the full URL should be "https://archive.org/download/gd1977-05-08/gd77-05-08d1t01.mp3"
+  Scenario: Downloader fetches from the track's own URL
+    Given a downloader with path "/tmp/shows/test" and format "mp3"
+    And a track with URL "https://archive.org/download/gd1977-05-08/gd77-05-08d1t01.mp3"
+    When the track is downloaded
+    Then the downloader should request "https://archive.org/download/gd1977-05-08/gd77-05-08d1t01.mp3"
+    And it should not build the URL itself
 
   Scenario: Downloader initialized with correct attributes
     Given a downloader with path "/tmp/test" and format "ogg"
