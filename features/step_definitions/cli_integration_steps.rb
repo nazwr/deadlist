@@ -52,6 +52,9 @@ Given('I have valid arguments {string}') do |args|
 
   # Mock the downloader to prevent actual downloads
   allow_any_instance_of(Downloader).to receive(:get).and_return(true)
+
+  # Spy on Downloader creation for "no downloads should be attempted"
+  allow(Downloader).to receive(:new).and_call_original
 end
 
 When('I run the DeadList CLI') do
@@ -100,6 +103,9 @@ Given('I have arguments with invalid show ID {string}') do |args|
   client_double = double('client')
   allow(client_double).to receive(:query_show_info).and_raise(StandardError.new("Invalid show ID"))
   allow(Client).to receive(:new).and_return(client_double)
+
+  # Spy on Downloader creation for "no downloads should be attempted"
+  allow(Downloader).to receive(:new).and_call_original
 end
 
 Then('it should fail during show creation') do

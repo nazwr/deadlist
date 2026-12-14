@@ -12,20 +12,6 @@ def create_mock_track(pos, title, filename)
   track
 end
 
-# URL generation
-Given('a downloader for show {string}') do |show_id|
-  @show_id = show_id
-  @downloader = Downloader.new("/tmp/test", "mp3")
-end
-
-When('the download URL is generated') do
-  @download_url = @downloader.download_url_for_show(@show_id)
-end
-
-Then('the URL should be {string}') do |expected_url|
-  expect(@download_url).to eq(expected_url)
-end
-
 # File naming
 Given('a downloader with path {string} and format {string}') do |path, format|
   @path = path
@@ -59,19 +45,30 @@ Then('the file should be saved as {string}') do |expected_name|
   expect(@expected_filename).to eq(full_expected_path)
 end
 
-# URL construction
-Given('a track with filename {string}') do |filename|
-  @track = create_mock_track("1", "Test Track", filename)
-  @track_filename = filename
+
+# Downloader uses the track's own URL
+Given('a track with URL {string}') do |url|
+  @track = create_mock_track("1", "Test Track", File.basename(url))
+  allow(@track).to receive(:url).and_return(url)
 end
 
-When('the download URL is constructed') do
-  base_url = @downloader.download_url_for_show(@show_id)
-  @full_url = base_url + @track_filename
+When('the track is downloaded') do
+  @requested_url = nil
+  allow_any_instance_of(URI::HTTPS).to receive(:open) do |uri|
+    @requested_url = uri.to_s
+    StringIO.new("audio")
+  end
+  allow(IO).to receive(:copy_stream)
+
+  @download_result = @downloader.get(@track)
 end
 
-Then('the full URL should be {string}') do |expected_url|
-  expect(@full_url).to eq(expected_url)
+Then('the downloader should request {string}') do |expected_url|
+  expect(@requested_url).to eq(expected_url)
+end
+
+Then('it should not build the URL itself') do
+  expect(@downloader).not_to respond_to(:download_url_for_show)
 end
 
 # Downloader attributes
