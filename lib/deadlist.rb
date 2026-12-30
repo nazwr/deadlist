@@ -1,4 +1,5 @@
 require 'httparty'
+require 'json'
 require 'open-uri'
 require 'logger'
 
@@ -28,6 +29,14 @@ class DeadList
           @logger.level = Logger::ERROR
       end
 
+      # Standard output carries only the JSON, so just errors are logged, to standard error
+      if parsed_args[:json]
+          @logger.reopen($stderr)
+          @logger.level = Logger::ERROR
+      end
+
+      shows = []
+
       # Process each show
       show_ids.each_with_index do |show_id, index|
         @logger.info "📻 Processing show #{index + 1}/#{show_ids.count}: #{show_id}"
@@ -44,8 +53,11 @@ class DeadList
         # Scrape links and metadata for given show
         session.create_show
 
+        # The lookup failed and has already been reported
+        next unless session.show
+
         # Check if show has tracks in requested format
-        if session.show && session.show.tracks.empty?
+        if session.show.tracks.empty?
           @logger.error "❌ #{show_id} not available in #{parsed_args[:format]} format"
           if session.show.available_formats && !session.show.available_formats.empty?
             @logger.error "   Available formats: #{session.show.available_formats.join(', ')}"
@@ -54,9 +66,15 @@ class DeadList
           next  # Skip to next show
         end
 
-        # Create folder and begin track downloads
-        session.download_show
+        if parsed_args[:json]
+          shows << session.show.to_h
+        else
+          # Create folder and begin track downloads
+          session.download_show
+        end
       end
+
+      puts JSON.pretty_generate(shows) if parsed_args[:json]
     end
 end
 

@@ -1,3 +1,5 @@
+require_relative '../errors'
+
 # The Client class manages HTML scraping and parsing for the CLI and other classes above it. Any HTML work should be handled here.
 class Client
     def query_show_info(show_id)
@@ -5,11 +7,11 @@ class Client
         response = HTTParty.get(url)
 
         unless response.success?
-            raise "API request failed: #{response.code}"
+            raise DeadList::UpstreamError, "API request failed: #{response.code}"
         end
 
         unless response["metadata"]
-            raise "Invalid show ID: #{show_id}"
+            raise DeadList::ShowNotFoundError, "Invalid show ID: #{show_id}"
         end
 
         show_data = {
@@ -23,7 +25,9 @@ class Client
         }
 
         show_data
-    rescue HTTParty::Error, StandardError => e
-        raise "Failed to fetch show data: #{e.message}"
+    rescue DeadList::Error
+        raise
+    rescue StandardError => e
+        raise DeadList::UpstreamError, "Failed to fetch show data: #{e.message}"
     end
 end

@@ -36,6 +36,10 @@ class ArgumentParser
         params[:quiet] = true
       end
 
+      opts.on('--json', 'Print show details and track URLs as JSON without downloading') do
+        params[:json] = true
+      end
+
       opts.on('--links-only', 'Print track URLs without downloading (ignores --directory)') do
         params[:links_only] = true
       end
@@ -55,6 +59,12 @@ class ArgumentParser
   def self.validate_required_params!(params, parser)
     has_ids = params[:ids]&.any?
     has_format = params[:format]
+
+    if params[:json] && params[:links_only]
+      puts "Error: --json and --links-only cannot be used together"
+      puts parser
+      exit(1)
+    end
 
     # If one is provided, both must be provided
     if !has_ids && !has_format

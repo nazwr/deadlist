@@ -235,7 +235,9 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
     FormatUnavailable:
-      description: Show exists but not in the requested format
+      description: >-
+        Show exists but not in the requested format. A format with any private
+        (locked) file counts as unavailable.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }

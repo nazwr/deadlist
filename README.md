@@ -26,6 +26,7 @@ With Deadlist, you can download audio files in any of the formats available, reg
 | Help              | -h, --help      | Show help documentation                                    |
 | Version           | -v, --version   | Show version of DeadList                                   |
 | Quiet             | -q, --quiet     | Suppresses logger output for run                           |
+| JSON              | --json          | Print shows as JSON without downloading. Cannot be combined with --links-only |
 | Links Only        | --links-only    | Print each track URL without downloading. Ignores --directory |
 
 
@@ -38,6 +39,11 @@ With Deadlist, you can download audio files in any of the formats available, reg
 
 Add `--quiet` to print only the links.
 
+#### Print show details as JSON
+`deadlist -f mp3 -i gd1977-05-08 --json`
+
+Standard output is always a JSON list of shows, even for one ID. Each show has the same shape the API returns. Shows that are unknown, or have nothing in the requested format, are left out and reported on standard error.
+
 #### Download multiple shows quietly
 `deadlist -f mp3 -i gd1977-05-08,gd1978-05-05,gd1979-05-05 --quiet`
 
@@ -48,6 +54,8 @@ Add `--quiet` to print only the links.
 - **Smart file naming**: Sanitizes problematic characters (like slashes) in song titles
 - **Download tracking**: Shows progress with "Downloaded X/Y tracks successfully!" summary and "Processing show 1/3" for batches
 - **Graceful error handling**: If a show isn't available in the requested format, it's skipped and others continue
+- **JSON output**: Use `--json` to feed show details and track URLs to other tools
+- **Locked files**: archive.org marks some files private. If any file in a format is locked, that format is not offered for the show
 - **Links only**: Use `--links-only` to get each track's URL without downloading anything
 - **Quiet mode**: Use `--quiet` to suppress informational output, showing only errors
 - **Customizable output**: Specify download location or use default `./shows/` directory
@@ -61,10 +69,14 @@ show.to_h              # show details plus tracks, each with position, title, fi
 show.available_formats # e.g. ["flac", "mp3"]
 ```
 
+`Show.new` raises `DeadList::ShowNotFoundError` for an unknown identifier and `DeadList::UpstreamError` when archive.org fails or times out. Both are subclasses of `DeadList::Error`.
+
 ## Upgrading from 1.x
 * `--dry-run` has been removed. Use `--links-only`.
 * `Downloader#get` now takes only a track and fetches `track.url`. `Downloader#download_url_for_show` has been removed.
 * `Track.new` now also takes the show identifier.
+* Only `https://` track URLs are downloaded.
+* Formats with any private file are no longer listed or downloaded.
 
 ## How do I find the identifier of the show I want to download?
 * IDs can be found in the details section at the bottom of the page (just above reviews), alongside 'Lineage' and 'Transferred by' etc.
