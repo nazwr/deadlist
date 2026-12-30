@@ -31,7 +31,6 @@ class Downloader
             # Single disc: regular format
             filename = "#{@path}/#{track_object.pos} -- #{sanitized_title}.#{@format}"
         end
-
             IO.copy_stream(download, filename)
         true
     rescue => e

@@ -20,6 +20,7 @@ class CLI
         end
 
         startup_text
+        
         parse_arguments(args)
     end
 
