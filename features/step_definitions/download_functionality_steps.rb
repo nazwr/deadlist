@@ -4,12 +4,24 @@ require 'tmpdir'
 require 'stringio'
 
 # Helper to create mock track
-def create_mock_track(pos, title, filename)
+def create_mock_track(pos, title, filename, url: "https://archive.org/download/test-show/#{filename}")
   track = double('track')
   allow(track).to receive(:pos).and_return(pos)
   allow(track).to receive(:title).and_return(title)
   allow(track).to receive(:filename).and_return(filename)
+  allow(track).to receive(:url).and_return(url)
   track
+end
+
+# Runs the real Downloader#get with the network and the disk stubbed out.
+# Returns the path get tried to save the file to (nil if it never got that far).
+def save_path_for(downloader, track)
+  saved_to = nil
+  allow_any_instance_of(URI::HTTP).to receive(:open).and_return(StringIO.new("audio"))
+  allow(IO).to receive(:copy_stream) { |_source, destination| saved_to = destination }
+
+  downloader.get(track)
+  saved_to
 end
 
 # File naming
@@ -24,25 +36,11 @@ Given('a track with position {string}, title {string}, and filename {string}') d
 end
 
 When('the file is downloaded') do
-  # Extract disc number from filename (e.g., "d1" from "gd76-09-25d1t01.mp3")
-  disc_match = @track.filename.match(/(?<!g)d(\d+)/)
-
-  if disc_match
-    # Multi-disc: use disc-track format (1-01, 2-01, etc.)
-    disc_num = disc_match[1]
-    padded_track = @track.pos.rjust(2, '0')
-    sanitized_title = @track.title.gsub('/', '-')
-    @expected_filename = "#{@path}/#{disc_num}-#{padded_track} -- #{sanitized_title}.#{@format}"
-  else
-    # Single disc: use regular format
-    sanitized_title = @track.title.gsub('/', '-')
-    @expected_filename = "#{@path}/#{@track.pos} -- #{sanitized_title}.#{@format}"
-  end
-  end
+  @saved_to = save_path_for(@downloader, @track)
+end
 
 Then('the file should be saved as {string}') do |expected_name|
-  full_expected_path = "#{@path}/#{expected_name}"
-  expect(@expected_filename).to eq(full_expected_path)
+  expect(@saved_to).to eq("#{@path}/#{expected_name}")
 end
 
 
@@ -80,36 +78,38 @@ Then('the downloader should have format {string}') do |expected_format|
   expect(@downloader.instance_variable_get(:@format)).to eq(expected_format)
 end
 
-# Non-HTTP URL validation
-Given('a downloader with a non-HTTP URL') do
-  @downloader = Downloader.new("/tmp/test", "mp3")
-  @track = create_mock_track("1", "Test", "track.mp3")
+# HTTPS-only URL validation
+Given('a downloader with a track URL {string}') do |url|
+  @output = StringIO.new
+  @downloader = Downloader.new("/tmp/test", "mp3", logger: create_test_logger(@output))
+  @track = create_mock_track("1", "Test", "track.mp3", url: url)
 
-  # Mock URI.parse to return a non-HTTP URI
-  @invalid_url = "ftp://archive.org/download/show/track.mp3"
+  # Should never be reached, but keeps the test off the network if it is
+  allow_any_instance_of(URI::HTTP).to receive(:open).and_return(StringIO.new("audio"))
 end
 
+# Shared by the HTTPS-only and the failed-download scenarios.
+# Calls the real Downloader#get and keeps any error it lets escape.
 When('attempting to download') do
   @error = nil
-
-  # Suppress output
-  original_stdout = $stdout
-  $stdout = StringIO.new
+  allow(IO).to receive(:copy_stream)
 
   begin
-    # This will trigger the ArgumentError in the get method
-    uri = URI.parse(@invalid_url)
-    raise ArgumentError, "Only HTTP(S) URLs allowed" unless uri.is_a?(URI::HTTP)
+    @download_result = @downloader.get(@track)
   rescue => e
     @error = e
-  ensure
-    $stdout = original_stdout
   end
 end
 
-Then('it should raise an ArgumentError about HTTP URLs') do
-  expect(@error).to be_a(ArgumentError)
-  expect(@error.message).to match(/HTTP/)
+Then('the track should not be downloaded') do
+  expect(@error).to be_nil
+  expect(@download_result).to be(false)
+  expect(IO).not_to have_received(:copy_stream)
+end
+
+Then('it should display an error message about HTTPS URLs') do
+  @output.rewind
+  expect(@output.read).to match(/Download failed.*HTTPS/)
 end
 
 # Error handling
@@ -117,26 +117,19 @@ Given('a downloader with an invalid track URL') do
   @output = StringIO.new
   @test_logger = create_test_logger(@output)
   @downloader = Downloader.new("/tmp/test", "mp3", logger: @test_logger)
-  @track = create_mock_track("1", "Test Track", "nonexistent.mp3")
-  allow(@track).to receive(:url).and_return("https://archive.org/download/invalid-show/nonexistent.mp3")
+  @track = create_mock_track("1", "Test Track", "nonexistent.mp3", url: "https://archive.org/download/invalid-show/nonexistent.mp3")
 
   # Mock uri.open to raise an error
   allow_any_instance_of(URI::HTTP).to receive(:open).and_raise(StandardError.new("404 Not Found"))
 end
 
 Then('it should catch the error') do
-  # The get method rescues all errors, so it should not raise
-  expect {
-    original_stdout = $stdout
-    $stdout = StringIO.new
-    @downloader.get(@track)
-    $stdout = original_stdout
-  }.not_to raise_error
+  # get rescues download errors itself, so nothing should escape and it reports failure
+  expect(@error).to be_nil
+  expect(@download_result).to be(false)
 end
 
 Then('it should display an error message with track title') do
-  @downloader.get(@track)
-
   @output.rewind
   captured_output = @output.read
 
@@ -155,10 +148,7 @@ Given('multiple tracks to download') do
 end
 
 When('all tracks are downloaded') do
-  @tracks.each do |track|
-    filename = "#{@path}/#{track.pos} -- #{track.title}.#{@format}"
-    @expected_filenames << filename
-  end
+  @expected_filenames = @tracks.map { |track| save_path_for(@downloader, track) }
 end
 
 Then('all files should be in the same directory') do

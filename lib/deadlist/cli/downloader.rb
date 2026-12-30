@@ -9,7 +9,7 @@ class Downloader
   
     # Goes to a link (assuming the format is already validated), and gets the file, saving with argument names.
     def get(track_object)
-        uri = URI.parse(track_object.url); raise ArgumentError, "Only HTTP(S) URLs allowed" unless uri.is_a?(URI::HTTP)
+        uri = URI.parse(track_object.url); raise ArgumentError, "Only HTTPS URLs allowed" unless uri.is_a?(URI::HTTPS)
         download = uri.open
 
         # Extract disc number from filename

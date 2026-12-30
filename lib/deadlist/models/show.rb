@@ -74,8 +74,12 @@ class Show
     # Converts track lists to Track objects
     def set_tracks(files)
         all_audio = files.select { |file| audio_file?(file) }
-        @available_formats = all_audio.map { |file| extension(file) }.uniq.sort
-        audio_files = all_audio.select { |file| matches_format?(file, @format) }
+        # A format with any locked file would download incomplete, so drop all of it
+        locked_formats = all_audio.select { |file| private_file?(file) }.map { |file| extension(file) }
+        open_audio = all_audio.reject { |file| locked_formats.include?(extension(file)) }
+
+        @available_formats = open_audio.map { |file| extension(file) }.uniq.sort
+        audio_files = open_audio.select { |file| matches_format?(file, @format) }
 
         if audio_files.empty?
             @logger.error "❌ No #{@format} files found"
@@ -91,6 +95,11 @@ class Show
 
     def matches_format?(file, format)
         extension(file) == format
+    end
+
+    # archive.org marks locked files with the text "true"
+    def private_file?(file)
+        file["private"].to_s == "true"
     end
 
     def extension(file)

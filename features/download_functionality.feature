@@ -26,10 +26,16 @@ Feature: Download functionality
     Then the downloader should have path "/tmp/test"
     And the downloader should have format "ogg"
 
-  Scenario: Only HTTPS URLs are allowed
-    Given a downloader with a non-HTTP URL
+  Scenario Outline: Only HTTPS URLs are downloaded
+    Given a downloader with a track URL "<url>"
     When attempting to download
-    Then it should raise an ArgumentError about HTTP URLs
+    Then the track should not be downloaded
+    And it should display an error message about HTTPS URLs
+
+    Examples:
+      | url                                        |
+      | ftp://archive.org/download/show/track.mp3  |
+      | http://archive.org/download/show/track.mp3 |
 
   Scenario: Handle download errors gracefully
     Given a downloader with an invalid track URL
