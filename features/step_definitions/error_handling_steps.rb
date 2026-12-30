@@ -6,17 +6,18 @@ require 'stringio'
 # Invalid show ID
 Given('an ArgumentParser with show ID {string}') do |show_id|
   @show_id = show_id
-end
-
-When('the client attempts to fetch show info') do
-  @error = nil
-  @client = Client.new
 
   # Mock HTTParty to return response without metadata
   response_double = double('response')
   allow(response_double).to receive(:success?).and_return(true)
   allow(response_double).to receive(:[]).with("metadata").and_return(nil)
   allow(HTTParty).to receive(:get).and_return(response_double)
+end
+
+# Each Given sets up what archive.org sends back; this step only asks.
+When('the client attempts to fetch show info') do
+  @error = nil
+  @client = Client.new
 
   begin
     @client.query_show_info(@show_id)

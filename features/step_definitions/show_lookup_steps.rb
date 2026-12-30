@@ -105,3 +105,21 @@ end
 Then('track {int} should have the filename {string}') do |number, filename|
   expect(@show.tracks[number - 1].filename).to eq(filename)
 end
+
+# Telling a bad show ID apart from archive.org failing (API: 404 vs 502)
+Given('archive.org responds with status {int}') do |status|
+  @show_id = "gd1977-05-08"
+
+  response_double = double('response')
+  allow(response_double).to receive(:success?).and_return(false)
+  allow(response_double).to receive(:code).and_return(status)
+  allow(HTTParty).to receive(:get).and_return(response_double)
+end
+
+Then('it should raise a show not found error') do
+  expect(@error).to be_a(DeadList::ShowNotFoundError)
+end
+
+Then('it should raise an upstream error') do
+  expect(@error).to be_a(DeadList::UpstreamError)
+end

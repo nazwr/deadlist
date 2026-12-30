@@ -61,3 +61,24 @@ Feature: Show lookup
     When the show is initialized with format "mp3"
     Then track 1 should have the URL "https://archive.org/download/gd1977-05-08/disc%201/01%20Jam%20%231.mp3"
     And track 1 should have the filename "disc 1/01 Jam #1.mp3"
+
+  Scenario: An unknown show ID is reported as not found
+    Given an invalid show ID "invalid-show-id-12345"
+    When the client queries the show info with error handling
+    Then it should raise a show not found error
+    And the error message should mention "invalid-show-id-12345"
+
+  Scenario Outline: archive.org failing is reported as an upstream error
+    Given archive.org responds with status <status>
+    When the client queries the show info with error handling
+    Then it should raise an upstream error
+
+    Examples:
+      | status |
+      | 500    |
+      | 503    |
+
+  Scenario: archive.org timing out is reported as an upstream error
+    Given a show ID that causes network timeout
+    When the client queries the show info with error handling
+    Then it should raise an upstream error
