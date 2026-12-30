@@ -1,0 +1,237 @@
+info:
+  name: Resolve one recording into its streamable track list
+  type: http
+  seq: 1
+  tags:
+    - shows
+
+http:
+  method: GET
+  url: "{{baseUrl}}/shows/:identifier/tracks"
+  params:
+    - name: identifier
+      value: gd1977-05-08.111493.mtx.seamons.sbeok.flac16
+      type: path
+      description: archive.org item identifier (the bit after /details/)
+    - name: format
+      value: mp3
+      type: query
+      description: Audio format. TODO — what should the default be for streaming?
+    - name: format
+      value: ogg
+      type: query
+      description: Audio format. TODO — what should the default be for streaming?
+      disabled: true
+    - name: format
+      value: flac
+      type: query
+      description: Audio format. TODO — what should the default be for streaming?
+      disabled: true
+    - name: format
+      value: m4a
+      type: query
+      description: Audio format. TODO — what should the default be for streaming?
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Show metadata plus ordered, playable tracks
+    request:
+      url: "{{baseUrl}}/shows/:identifier/tracks"
+      method: GET
+      params:
+        - name: identifier
+          value: gd1977-05-08.111493.mtx.seamons.sbeok.flac16
+          type: path
+          description: archive.org item identifier (the bit after /details/)
+        - name: format
+          value: mp3
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+        - name: format
+          value: ogg
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+        - name: format
+          value: flac
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+        - name: format
+          value: m4a
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "identifier": "gd1977-05-08.111493.mtx.seamons.sbeok.flac16",
+            "date": "1977-05-08",
+            "venue": "Barton Hall, Cornell University",
+            "location": "Ithaca, NY",
+            "transferred_by": "Charlie Miller",
+            "duration": "2:42:10",
+            "format": "mp3",
+            "tracks": [
+              {
+                "position": 1,
+                "title": "New Minglewood Blues",
+                "length": 305.12,
+                "filename": "gd77-05-08d1t01.mp3",
+                "url": "https://archive.org/download/gd1977-05-08.111493.mtx.seamons.sbeok.flac16/gd77-05-08d1t01.mp3"
+              }
+            ]
+          }
+  - name: 404 Response
+    description: No archive.org item for that identifier
+    request:
+      url: "{{baseUrl}}/shows/:identifier/tracks"
+      method: GET
+      params:
+        - name: identifier
+          value: gd1977-05-08.111493.mtx.seamons.sbeok.flac16
+          type: path
+          description: archive.org item identifier (the bit after /details/)
+        - name: format
+          value: mp3
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+        - name: format
+          value: ogg
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+        - name: format
+          value: flac
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+        - name: format
+          value: m4a
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "format_unavailable",
+            "message": "",
+            "available_formats": []
+          }
+  - name: 422 Response
+    description: Show exists but not in the requested format
+    request:
+      url: "{{baseUrl}}/shows/:identifier/tracks"
+      method: GET
+      params:
+        - name: identifier
+          value: gd1977-05-08.111493.mtx.seamons.sbeok.flac16
+          type: path
+          description: archive.org item identifier (the bit after /details/)
+        - name: format
+          value: mp3
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+        - name: format
+          value: ogg
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+        - name: format
+          value: flac
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+        - name: format
+          value: m4a
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "format_unavailable",
+            "message": "No mp3 files found for this show",
+            "available_formats": [
+              "flac",
+              "ogg"
+            ]
+          }
+  - name: 502 Response
+    description: archive.org (or another backend) failed or timed out
+    request:
+      url: "{{baseUrl}}/shows/:identifier/tracks"
+      method: GET
+      params:
+        - name: identifier
+          value: gd1977-05-08.111493.mtx.seamons.sbeok.flac16
+          type: path
+          description: archive.org item identifier (the bit after /details/)
+        - name: format
+          value: mp3
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+        - name: format
+          value: ogg
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+        - name: format
+          value: flac
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+        - name: format
+          value: m4a
+          type: query
+          description: Audio format. TODO — what should the default be for streaming?
+          disabled: true
+    response:
+      status: 502
+      statusText: Bad Gateway
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "format_unavailable",
+            "message": "",
+            "available_formats": []
+          }
+
+docs: |
+  Milestone 1 ("the hack"): takes an exact archive.org identifier, no
+  selection logic, no search. Equivalent to
+  `deadlist -i {identifier} -f {format}` minus the download step.

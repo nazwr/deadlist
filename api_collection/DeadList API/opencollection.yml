@@ -1,0 +1,33 @@
+opencollection: 1.0.0
+
+info:
+  name: DeadList API
+config:
+  proxy:
+    inherit: true
+    config:
+      protocol: http
+      hostname: ""
+      port: ""
+      auth:
+        username: ""
+        password: ""
+      bypassProxy: ""
+
+request:
+  variables:
+    - name: show_id
+      value: gd1977-05-08.111493.mtx.seamons.sbeok.flac16
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git
+    openapi:
+      - sourceUrl: ../DeadList_OAS.yaml
+        groupBy: tags
+        lastSyncDate: 2026-12-30T00:50:31.426Z
+        specHash: ab9e221883199988d318f89fc9a72f3d
+        autoCheck: true
+        autoCheckInterval: 5

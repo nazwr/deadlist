@@ -1,0 +1,10 @@
+info:
+  name: archive.org
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit
+  variables:
+    - name: filename
+      value: gd77-05-08d1t01.mp3

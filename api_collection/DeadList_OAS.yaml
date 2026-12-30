@@ -1,0 +1,250 @@
+openapi: 3.1.0
+info:
+  title: Deadlist API
+  version: 0.1.0
+  summary: Thin HTTP doorway over the deadlist gem.
+  description: |
+    A headless, read-only API that wraps deadlist so a Car Thing app can
+    resolve Grateful Dead shows into streamable archive.org track links.
+
+    Design rules (from planning):
+    - deadlist holds ALL the logic (archive.org access, recording selection,
+      track resolution). This API only translates HTTP <-> deadlist calls.
+    - The API never proxies audio. It returns archive.org URLs and the
+      client streams them directly.
+    - Endpoints mirror the CLI: `-i/--id` and `-f/--format` become path/query
+      params. If the API needs an input the CLI doesn't have, logic has
+      probably leaked into the wrong layer.
+
+    Milestones are tagged with `x-milestone` on each operation.
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:4567
+    description: Local dev (placeholder port — swap for your framework's default)
+  # TODO: add hosted URL once you pick a cheap host
+
+tags:
+  - name: shows
+    description: Resolve and discover shows
+  - name: meta
+    description: Operational endpoints
+
+paths:
+  /shows/{identifier}/tracks:
+    get:
+      tags: [shows]
+      operationId: getShowTracks
+      x-milestone: 1
+      summary: Resolve one recording into its streamable track list
+      description: |
+        Milestone 1 ("the hack"): takes an exact archive.org identifier, no
+        selection logic, no search. Equivalent to
+        `deadlist -i {identifier} -f {format}` minus the download step.
+      parameters:
+        - $ref: '#/components/parameters/Identifier'
+        - $ref: '#/components/parameters/Format'
+      responses:
+        '200':
+          description: Show metadata plus ordered, playable tracks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShowWithTracks'
+              example:
+                identifier: gd1977-05-08.111493.mtx.seamons.sbeok.flac16
+                date: '1977-05-08'
+                venue: Barton Hall, Cornell University
+                location: Ithaca, NY
+                transferred_by: Charlie Miller
+                duration: '2:42:10'
+                format: mp3
+                tracks:
+                  - position: 1
+                    title: New Minglewood Blues
+                    length: 305.12
+                    filename: gd77-05-08d1t01.mp3
+                    url: https://archive.org/download/gd1977-05-08.111493.mtx.seamons.sbeok.flac16/gd77-05-08d1t01.mp3
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/FormatUnavailable'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+
+  /shows/search:
+    get:
+      tags: [shows]
+      operationId: searchShows
+      x-milestone: 2
+      summary: Find shows by date, year, venue, or location
+      description: |
+        Milestone 2 ("discovery"). GET with query params so results are
+        cacheable and bookmarkable. All filters optional, combined with AND.
+
+        Returns ONE canonical recording per show (deadlist decides — e.g.
+        prefer Charlie Miller, fall back to most downloaded). The client never
+        sees the many-uploads-per-date mess.
+
+        TODO: decide — is search backed by archive.org, a secondary show
+        catalog, or both? (Answer this in the Milestone 0 spike.)
+      parameters:
+        - name: date
+          in: query
+          description: Exact date (YYYY-MM-DD). Overrides year/month/day.
+          schema: { type: string, format: date }
+        - name: year
+          in: query
+          schema: { type: integer, minimum: 1965, maximum: 1995 }
+        - name: month
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 12 }
+        - name: day
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 31 }
+        - name: venue
+          in: query
+          description: Partial, case-insensitive match
+          schema: { type: string }
+        - name: location
+          in: query
+          description: City and/or state, partial match
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 25, maximum: 100 }
+      responses:
+        '200':
+          description: Matching shows (one canonical recording each)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ShowSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+
+  /health:
+    get:
+      tags: [meta]
+      operationId: getHealth
+      x-milestone: 1
+      summary: Liveness check (optional, handy for cheap hosting)
+      responses:
+        '200':
+          description: API is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  deadlist_version: { type: string, example: 2.0.0 }
+
+components:
+  parameters:
+    Identifier:
+      name: identifier
+      in: path
+      required: true
+      description: archive.org item identifier (the bit after /details/)
+      schema: { type: string }
+      example: gd1977-05-08.111493.mtx.seamons.sbeok.flac16
+    Format:
+      name: format
+      in: query
+      required: false
+      description: Audio format. TODO — what should the default be for streaming?
+      schema:
+        type: string
+        enum: [mp3, ogg, flac, m4a]
+        default: mp3
+
+  schemas:
+    ShowSummary:
+      type: object
+      required: [identifier, date]
+      properties:
+        identifier:
+          type: string
+          description: The canonical recording deadlist selected
+        date: { type: string, format: date }
+        venue: { type: string }
+        location: { type: string }
+        transferred_by: { type: string }
+        # TODO: expose source/taper here, or keep it hidden from the client?
+
+    ShowWithTracks:
+      allOf:
+        - $ref: '#/components/schemas/ShowSummary'
+        - type: object
+          required: [format, tracks]
+          properties:
+            duration: { type: string }
+            format: { type: string }
+            tracks:
+              type: array
+              items:
+                $ref: '#/components/schemas/Track'
+
+    Track:
+      type: object
+      description: Same data the deadlist Downloader uses, serialized.
+      required: [position, title, url]
+      properties:
+        position:
+          type: integer
+          description: Track order. Falls back to list order when archive.org omits "track".
+        title: { type: string }
+        length:
+          type: [number, 'null']
+          description: Track length in seconds, or null if archive.org omits it
+        filename: { type: string }
+        url:
+          type: string
+          format: uri
+          description: Direct, percent-encoded archive.org download URL; client streams this.
+
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, example: format_unavailable }
+        message: { type: string }
+        available_formats:
+          type: array
+          items: { type: string }
+
+  responses:
+    BadRequest:
+      description: Invalid query parameters
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: No archive.org item for that identifier
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    FormatUnavailable:
+      description: Show exists but not in the requested format
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: format_unavailable
+            message: No mp3 files found for this show
+            available_formats: [flac, ogg]
+    UpstreamError:
+      description: archive.org (or another backend) failed or timed out
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

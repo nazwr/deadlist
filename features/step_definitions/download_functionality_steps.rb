@@ -12,20 +12,6 @@ def create_mock_track(pos, title, filename)
   track
 end
 
-# URL generation
-Given('a downloader for show {string}') do |show_id|
-  @show_id = show_id
-  @downloader = Downloader.new("/tmp/test", "mp3")
-end
-
-When('the download URL is generated') do
-  @download_url = @downloader.download_url_for_show(@show_id)
-end
-
-Then('the URL should be {string}') do |expected_url|
-  expect(@download_url).to eq(expected_url)
-end
-
 # File naming
 Given('a downloader with path {string} and format {string}') do |path, format|
   @path = path
@@ -59,19 +45,30 @@ Then('the file should be saved as {string}') do |expected_name|
   expect(@expected_filename).to eq(full_expected_path)
 end
 
-# URL construction
-Given('a track with filename {string}') do |filename|
-  @track = create_mock_track("1", "Test Track", filename)
-  @track_filename = filename
+
+# Downloader uses the track's own URL
+Given('a track with URL {string}') do |url|
+  @track = create_mock_track("1", "Test Track", File.basename(url))
+  allow(@track).to receive(:url).and_return(url)
 end
 
-When('the download URL is constructed') do
-  base_url = @downloader.download_url_for_show(@show_id)
-  @full_url = base_url + @track_filename
+When('the track is downloaded') do
+  @requested_url = nil
+  allow_any_instance_of(URI::HTTPS).to receive(:open) do |uri|
+    @requested_url = uri.to_s
+    StringIO.new("audio")
+  end
+  allow(IO).to receive(:copy_stream)
+
+  @download_result = @downloader.get(@track)
 end
 
-Then('the full URL should be {string}') do |expected_url|
-  expect(@full_url).to eq(expected_url)
+Then('the downloader should request {string}') do |expected_url|
+  expect(@requested_url).to eq(expected_url)
+end
+
+Then('it should not build the URL itself') do
+  expect(@downloader).not_to respond_to(:download_url_for_show)
 end
 
 # Downloader attributes
@@ -121,7 +118,7 @@ Given('a downloader with an invalid track URL') do
   @test_logger = create_test_logger(@output)
   @downloader = Downloader.new("/tmp/test", "mp3", logger: @test_logger)
   @track = create_mock_track("1", "Test Track", "nonexistent.mp3")
-  @base_url = "https://archive.org/download/invalid-show/"
+  allow(@track).to receive(:url).and_return("https://archive.org/download/invalid-show/nonexistent.mp3")
 
   # Mock uri.open to raise an error
   allow_any_instance_of(URI::HTTP).to receive(:open).and_raise(StandardError.new("404 Not Found"))
@@ -132,13 +129,13 @@ Then('it should catch the error') do
   expect {
     original_stdout = $stdout
     $stdout = StringIO.new
-    @downloader.get(@base_url, @track)
+    @downloader.get(@track)
     $stdout = original_stdout
   }.not_to raise_error
 end
 
 Then('it should display an error message with track title') do
-  @downloader.get(@base_url, @track)
+  @downloader.get(@track)
 
   @output.rewind
   captured_output = @output.read
@@ -182,4 +179,18 @@ Then('each file should have a unique name based on position') do
 
   # Check uniqueness
   expect(filenames.uniq.length).to eq(filenames.length)
+end
+
+
+# Track with no track number: position comes from its place in the list
+Given('a multi-disc track with no track number at list position {int} and filename {string}') do |index, filename|
+  @track = Track.new({"name" => filename, "title" => "Dark Star"}, index, "gd1976-09-25")
+end
+
+Then('the download should succeed') do
+  expect(@download_result).to be(true)
+end
+
+Then('it should be written to {string}') do |path|
+  expect(IO).to have_received(:copy_stream).with(anything, path)
 end
