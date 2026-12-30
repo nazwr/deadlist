@@ -1,6 +1,5 @@
 require 'httparty'
 require 'open-uri'
-require 'pry'
 require 'logger'
 
 require_relative 'deadlist/version'
@@ -37,7 +36,7 @@ class DeadList
         show_argv = ['--id', show_id, '--format', parsed_args[:format]]
         show_argv += ['--directory', parsed_args[:directory]] if parsed_args[:directory]
         show_argv += ['--quiet'] if parsed_args[:quiet]
-        show_argv += ['--dry-run'] if parsed_args[:dry_run]
+        show_argv += ['--links-only'] if parsed_args[:links_only]
 
         # Create CLI session for this show
         session = CLI.new(@current_version, show_argv, logger: @logger)
