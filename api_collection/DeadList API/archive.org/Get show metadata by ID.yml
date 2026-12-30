@@ -8,6 +8,54 @@ http:
   url: https://archive.org/metadata/{{show_id}}
   auth: inherit
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+        const mp3s = body.files.filter(f => f.name.endsWith(".mp3"));
+        const LENGTH = /^(\d+(\.\d+)?|\d{1,2}:\d{2}(:\d{2})?)$/;
+
+        test("show has mp3 tracks", () => {
+          expect(mp3s.length).to.be.greaterThan(0);
+        });
+
+        test("each mp3 has a name and title", () => {
+          mp3s.forEach(f => {
+            expect(f.name).to.be.a("string").and.not.be.empty;
+            expect(f.title, f.name).to.be.a("string").and.not.be.empty;
+          });
+        });
+
+        test("each mp3 length is seconds or mm:ss", () => {
+          mp3s.forEach(f => {
+            expect(f.length, f.name).to.match(LENGTH);
+          });
+        });
+
+        test("private is only ever \"true\" when present", () => {
+          body.files.forEach(f => {
+            if ("private" in f) expect(f.private, f.name).to.equal("true");
+          });
+        });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.metadata
+      operator: isDefined
+    - expression: res.body.metadata.identifier
+      operator: eq
+      value: "{{show_id}}"
+    - expression: res.body.metadata.date
+      operator: isString
+    - expression: res.body.metadata.venue
+      operator: isString
+    - expression: res.body.metadata.coverage
+      operator: isString
+    - expression: res.body.files
+      operator: isArray
+
 settings:
   encodeUrl: true
   timeout: 0
