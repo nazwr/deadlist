@@ -35,13 +35,11 @@ class CLI
         @logger.error "❌ Scraping failed: #{e.message}"
     end
 
-    # Downloads show tracks or displays dry-run preview
+    # Downloads show tracks, or only prints their links
     def download_show
-        if @args[:dry_run]
-            @logger.info "🔍 Dry Run: #{@show.name} will be downloaded with #{@show.tracks.count} tracks"
-            @show.tracks.each do |track|
-                @logger.info "  #{track.pos} - #{track.title}"
-            end
+        if @args[:links_only]
+            # Links are the requested output, so --quiet must not hide them
+            @show.tracks.each { |track| @logger.unknown track.url }
         else
             download_directory = setup_directories(@show, @args[:directory])
             @show.download_tracks(download_directory)

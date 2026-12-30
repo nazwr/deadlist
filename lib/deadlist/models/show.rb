@@ -16,6 +16,7 @@ class Show
         @transferred_by = nil
         @url = nil
         @tracks = nil
+        @available_formats = []
 
         set_show_info
     end
@@ -23,13 +24,12 @@ class Show
     # Initializes a Downloader and passes track details
     def download_tracks(path)
         dl = Downloader.new(path, @format, logger: @logger)
-        download_url = dl.download_url_for_show(@show_id)
         succesful_downloads = 0
 
         @tracks.each do |track|
             @logger.info "⬇️ Downloading #{track.pos} - #{track.title}..."
 
-            if dl.get(download_url, track)
+            if dl.get(track)
                 succesful_downloads += 1
             end
 
@@ -37,6 +37,20 @@ class Show
         end
 
         @logger.info "✅ Downloaded #{succesful_downloads}/#{@tracks.length} tracks successfully!"
+    end
+
+    # Plain-data version of the show, for callers that serialize it
+    def to_h
+        {
+            identifier: @show_id,
+            date: @date,
+            venue: @venue,
+            location: @location,
+            transferred_by: @transferred_by,
+            duration: @duration,
+            format: @format,
+            tracks: @tracks.map(&:to_h)
+        }
     end
 
     private
@@ -59,22 +73,27 @@ class Show
     
     # Converts track lists to Track objects
     def set_tracks(files)
-        audio_files = files.select { |file| audio_file?(file) }
-                            .select { |file| matches_format?(file, @format) }
-                            
+        all_audio = files.select { |file| audio_file?(file) }
+        @available_formats = all_audio.map { |file| extension(file) }.uniq.sort
+        audio_files = all_audio.select { |file| matches_format?(file, @format) }
+
         if audio_files.empty?
             @logger.error "❌ No #{@format} files found"
             return []
         end
   
-        @tracks = audio_files.map.with_index(1) { |track, index| Track.new(track, index) }
+        @tracks = audio_files.map.with_index(1) { |track, index| Track.new(track, index, @show_id) }
     end
 
     def audio_file?(file)
-        AUDIO_FORMATS.include?(File.extname(file["name"]).delete('.').downcase)
+        AUDIO_FORMATS.include?(extension(file))
     end
 
     def matches_format?(file, format)
-        File.extname(file["name"]).delete('.').downcase == format
+        extension(file) == format
+    end
+
+    def extension(file)
+        File.extname(file["name"]).delete('.').downcase
     end
 end

@@ -36,8 +36,8 @@ class ArgumentParser
         params[:quiet] = true
       end
 
-      opts.on('--dry-run', 'List tracks to be downloaded') do
-        params[:dry_run] = true
+      opts.on('--links-only', 'Print track URLs without downloading (ignores --directory)') do
+        params[:links_only] = true
       end
     end
     

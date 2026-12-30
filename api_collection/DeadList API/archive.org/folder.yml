@@ -1,0 +1,10 @@
+info:
+  name: archive.org
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit
+  variables:
+    - name: filename
+      value: gd72-11-13 s1t01 CR & S.flac

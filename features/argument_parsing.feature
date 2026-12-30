@@ -48,13 +48,12 @@ Feature: Argument parsing
     When the arguments are parsed
     Then the parsed parameters should include the output directory
 
-  Scenario: --dry-run flag is parsed
-    Given valid arguments with id "gd1977-05-08" and format "mp3" and --dry-run flag
+  Scenario: --links-only flag is parsed
+    Given valid arguments with id "gd1977-05-08" and format "mp3" and --links-only flag
     When the arguments are parsed
-    Then the parsed parameters should include dry_run as true
+    Then the parsed parameters should include links_only as true
 
-  Scenario: Dry-run shows preview without downloading
-    Given a CLI instance with --dry-run flag
-    When the show is created and downloaded with dry-run
-    Then it should display the track list
-    And no files should be downloaded
+  Scenario: --dry-run is no longer supported
+    Given arguments with invalid option "--dry-run"
+    When the arguments are parsed with error handling
+    Then it should exit with an error about invalid option
