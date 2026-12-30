@@ -33,3 +33,7 @@ Feature: Links-only mode
     Then it should initiate the download process
     And it should display "Downloaded 2/2 tracks successfully!" message
 
+  Scenario: Links are still printed in quiet mode
+    Given I have valid arguments "--id gd1977-05-08 --format mp3 --links-only --quiet"
+    When I run the DeadList CLI
+    Then it should display "https://archive.org/download/gd1977-05-08/track01.mp3" message

@@ -79,3 +79,29 @@ Then('the available formats should be {string}') do |expected|
   expect(@show.available_formats).not_to be_nil
   expect(@show.available_formats.sort.join(', ')).to eq(expected)
 end
+
+# Position and length
+Then('track {int} as a hash should have the integer position {int}') do |number, position|
+  expect(@show.tracks[number - 1].to_h[:position]).to eql(position)
+end
+
+Given('a show with a track of length {string}') do |length|
+  @files = [{"name" => "track01.mp3", "title" => "Dark Star", "track" => "1", "length" => length}]
+end
+
+Then('track {int} should have a length of {float} seconds') do |number, seconds|
+  expect(@show.tracks[number - 1].to_h[:length]).to eq(seconds)
+end
+
+Then('track {int} should have no length') do |number|
+  expect(@show.tracks[number - 1].to_h.fetch(:length)).to be_nil
+end
+
+# Encoding
+Given('a show with a track named {string}') do |filename|
+  @files = [{"name" => filename, "title" => "Jam", "track" => "1"}]
+end
+
+Then('track {int} should have the filename {string}') do |number, filename|
+  expect(@show.tracks[number - 1].filename).to eq(filename)
+end

@@ -118,7 +118,7 @@ Given('a downloader with an invalid track URL') do
   @test_logger = create_test_logger(@output)
   @downloader = Downloader.new("/tmp/test", "mp3", logger: @test_logger)
   @track = create_mock_track("1", "Test Track", "nonexistent.mp3")
-  @base_url = "https://archive.org/download/invalid-show/"
+  allow(@track).to receive(:url).and_return("https://archive.org/download/invalid-show/nonexistent.mp3")
 
   # Mock uri.open to raise an error
   allow_any_instance_of(URI::HTTP).to receive(:open).and_raise(StandardError.new("404 Not Found"))
@@ -129,13 +129,13 @@ Then('it should catch the error') do
   expect {
     original_stdout = $stdout
     $stdout = StringIO.new
-    @downloader.get(@base_url, @track)
+    @downloader.get(@track)
     $stdout = original_stdout
   }.not_to raise_error
 end
 
 Then('it should display an error message with track title') do
-  @downloader.get(@base_url, @track)
+  @downloader.get(@track)
 
   @output.rewind
   captured_output = @output.read

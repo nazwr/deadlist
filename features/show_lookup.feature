@@ -19,7 +19,8 @@ Feature: Show lookup
   Scenario: A track converts to a hash
     Given a show with properly formatted track data
     When the show is initialized with format "mp3"
-    Then track 1 as a hash should have these keys: position, title, filename, url
+    Then track 1 as a hash should have these keys: position, title, filename, url, length
+    And track 1 as a hash should have the integer position 1
 
   Scenario: A show converts to a hash with its tracks
     Given a show with properly formatted track data
@@ -33,3 +34,30 @@ Feature: Show lookup
     When the show is initialized with format "flac"
     Then the show should have an empty tracks list
     And the available formats should be "mp3, ogg"
+
+  Scenario Outline: Track length is given in seconds
+    Given a show with a track of length "<reported>"
+    When the show is initialized with format "mp3"
+    Then track 1 should have a length of <seconds> seconds
+
+    Examples:
+      | reported | seconds |
+      | 305.12   | 305.12  |
+      | 05:05    | 305     |
+      | 1:02:03  | 3723    |
+
+  Scenario Outline: Unusable track length is left empty
+    Given a show with a track of length "<reported>"
+    When the show is initialized with format "mp3"
+    Then track 1 should have no length
+
+    Examples:
+      | reported |
+      |          |
+      | unknown  |
+
+  Scenario: Track URL is percent-encoded but the filename is not
+    Given a show with a track named "disc 1/01 Jam #1.mp3"
+    When the show is initialized with format "mp3"
+    Then track 1 should have the URL "https://archive.org/download/gd1977-05-08/disc%201/01%20Jam%20%231.mp3"
+    And track 1 should have the filename "disc 1/01 Jam #1.mp3"
