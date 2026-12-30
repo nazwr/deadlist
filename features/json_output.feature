@@ -70,3 +70,14 @@ Feature: JSON output
     Given valid arguments with id "gd1977-05-08" and format "mp3" and --json and --links-only flags
     When the arguments are parsed with error handling
     Then it should exit with an error about using --json with --links-only
+
+  Scenario: A show with nothing in the requested format is skipped
+    Given I have valid arguments "--id gd1977-05-08 --format flac --json"
+    When I run the DeadList CLI for JSON
+    Then the output should be a JSON list of 0 shows
+    And the error output should mention "not available in flac format"
+
+  Scenario: --quiet still prints the JSON
+    Given I have valid arguments "--id gd1977-05-08 --format mp3 --json --quiet"
+    When I run the DeadList CLI for JSON
+    Then the output should be a JSON list of 1 show
