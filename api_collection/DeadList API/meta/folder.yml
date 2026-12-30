@@ -1,0 +1,6 @@
+info:
+  name: meta
+  type: folder
+
+request:
+  auth: inherit

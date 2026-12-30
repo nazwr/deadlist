@@ -1,0 +1,16 @@
+info:
+  name: Get track by ID
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: https://archive.org/download/{{show_id}}/{{filename}}
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

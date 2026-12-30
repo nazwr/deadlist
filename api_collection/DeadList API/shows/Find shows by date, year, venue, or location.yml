@@ -1,0 +1,218 @@
+info:
+  name: Find shows by date, year, venue, or location
+  type: http
+  seq: 2
+  tags:
+    - shows
+
+http:
+  method: GET
+  url: "{{baseUrl}}/shows/search"
+  params:
+    - name: date
+      value: ""
+      type: query
+      description: Exact date (YYYY-MM-DD). Overrides year/month/day.
+      disabled: true
+    - name: year
+      value: "1965"
+      type: query
+      disabled: true
+    - name: month
+      value: "1"
+      type: query
+      disabled: true
+    - name: day
+      value: "1"
+      type: query
+      disabled: true
+    - name: venue
+      value: ""
+      type: query
+      description: Partial, case-insensitive match
+      disabled: true
+    - name: location
+      value: ""
+      type: query
+      description: City and/or state, partial match
+      disabled: true
+    - name: limit
+      value: "25"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Matching shows (one canonical recording each)
+    request:
+      url: "{{baseUrl}}/shows/search"
+      method: GET
+      params:
+        - name: date
+          value: ""
+          type: query
+          description: Exact date (YYYY-MM-DD). Overrides year/month/day.
+          disabled: true
+        - name: year
+          value: "1965"
+          type: query
+          disabled: true
+        - name: month
+          value: "1"
+          type: query
+          disabled: true
+        - name: day
+          value: "1"
+          type: query
+          disabled: true
+        - name: venue
+          value: ""
+          type: query
+          description: Partial, case-insensitive match
+          disabled: true
+        - name: location
+          value: ""
+          type: query
+          description: City and/or state, partial match
+          disabled: true
+        - name: limit
+          value: "25"
+          type: query
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "results": [
+              {
+                "identifier": "",
+                "date": "",
+                "venue": "",
+                "location": "",
+                "transferred_by": ""
+              }
+            ]
+          }
+  - name: 400 Response
+    description: Invalid query parameters
+    request:
+      url: "{{baseUrl}}/shows/search"
+      method: GET
+      params:
+        - name: date
+          value: ""
+          type: query
+          description: Exact date (YYYY-MM-DD). Overrides year/month/day.
+          disabled: true
+        - name: year
+          value: "1965"
+          type: query
+          disabled: true
+        - name: month
+          value: "1"
+          type: query
+          disabled: true
+        - name: day
+          value: "1"
+          type: query
+          disabled: true
+        - name: venue
+          value: ""
+          type: query
+          description: Partial, case-insensitive match
+          disabled: true
+        - name: location
+          value: ""
+          type: query
+          description: City and/or state, partial match
+          disabled: true
+        - name: limit
+          value: "25"
+          type: query
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "format_unavailable",
+            "message": "",
+            "available_formats": []
+          }
+  - name: 502 Response
+    description: archive.org (or another backend) failed or timed out
+    request:
+      url: "{{baseUrl}}/shows/search"
+      method: GET
+      params:
+        - name: date
+          value: ""
+          type: query
+          description: Exact date (YYYY-MM-DD). Overrides year/month/day.
+          disabled: true
+        - name: year
+          value: "1965"
+          type: query
+          disabled: true
+        - name: month
+          value: "1"
+          type: query
+          disabled: true
+        - name: day
+          value: "1"
+          type: query
+          disabled: true
+        - name: venue
+          value: ""
+          type: query
+          description: Partial, case-insensitive match
+          disabled: true
+        - name: location
+          value: ""
+          type: query
+          description: City and/or state, partial match
+          disabled: true
+        - name: limit
+          value: "25"
+          type: query
+    response:
+      status: 502
+      statusText: Bad Gateway
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": "format_unavailable",
+            "message": "",
+            "available_formats": []
+          }
+
+docs: |
+  Milestone 2 ("discovery"). GET with query params so results are
+  cacheable and bookmarkable. All filters optional, combined with AND.
+
+  Returns ONE canonical recording per show (deadlist decides — e.g.
+  prefer Charlie Miller, fall back to most downloaded). The client never
+  sees the many-uploads-per-date mess.
+
+  TODO: decide — is search backed by archive.org, a secondary show
+  catalog, or both? (Answer this in the Milestone 0 spike.)
