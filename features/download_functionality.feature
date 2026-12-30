@@ -61,3 +61,11 @@ Feature: Download functionality
     And a track with position "1", title "Let It Grow", and filename "gd76-09-25d2t01.mp3"
     When the file is downloaded
     Then the file should be saved as "2-01 -- Let It Grow.mp3"
+
+
+  Scenario: Multi-disc track with no track number still downloads
+    Given a downloader with path "/tmp/shows/test" and format "mp3"
+    And a multi-disc track with no track number at list position 3 and filename "gd76-09-25d2t01.mp3"
+    When the track is downloaded
+    Then the download should succeed
+    And it should be written to "/tmp/shows/test/2-03 -- Dark Star.mp3"

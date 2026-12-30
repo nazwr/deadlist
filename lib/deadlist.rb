@@ -1,6 +1,5 @@
 require 'httparty'
 require 'open-uri'
-require 'pry'
 require 'logger'
 
 require_relative 'deadlist/version'

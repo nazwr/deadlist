@@ -180,3 +180,17 @@ Then('each file should have a unique name based on position') do
   # Check uniqueness
   expect(filenames.uniq.length).to eq(filenames.length)
 end
+
+
+# Track with no track number: position comes from its place in the list
+Given('a multi-disc track with no track number at list position {int} and filename {string}') do |index, filename|
+  @track = Track.new({"name" => filename, "title" => "Dark Star"}, index, "gd1976-09-25")
+end
+
+Then('the download should succeed') do
+  expect(@download_result).to be(true)
+end
+
+Then('it should be written to {string}') do |path|
+  expect(IO).to have_received(:copy_stream).with(anything, path)
+end

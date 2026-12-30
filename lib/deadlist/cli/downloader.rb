@@ -19,7 +19,7 @@ class Downloader
         if disc_match
             # Multi-disc: use disc-track format (1-01, 2-01, etc.)
             disc_num = disc_match[1]
-            padded_track = track_object.pos.rjust(2, '0')
+            padded_track = track_object.pos.to_s.rjust(2, '0')
             filename = "#{@path}/#{disc_num}-#{padded_track} -- #{sanitized_title}.#{@format}"
         else
             # Single disc: regular format
