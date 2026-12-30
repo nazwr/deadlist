@@ -63,7 +63,7 @@ paths:
                 tracks:
                   - position: 1
                     title: New Minglewood Blues
-                    length: '305.12'
+                    length: 305.12
                     filename: gd77-05-08d1t01.mp3
                     url: https://archive.org/download/gd1977-05-08.111493.mtx.seamons.sbeok.flac16/gd77-05-08d1t01.mp3
         '404':
@@ -147,7 +147,7 @@ paths:
                 type: object
                 properties:
                   status: { type: string, example: ok }
-                  deadlist_version: { type: string, example: 1.1.0 }
+                  deadlist_version: { type: string, example: 2.0.0 }
 
 components:
   parameters:
@@ -202,16 +202,16 @@ components:
       properties:
         position:
           type: integer
-          description: Track order. TODO — fallback when archive omits "track"?
+          description: Track order. Falls back to list order when archive.org omits "track".
         title: { type: string }
         length:
-          type: string
-          description: As reported by archive.org (seconds or mm:ss — normalize?)
+          type: [number, 'null']
+          description: Track length in seconds, or null if archive.org omits it
         filename: { type: string }
         url:
           type: string
           format: uri
-          description: Direct archive.org download URL; client streams this.
+          description: Direct, percent-encoded archive.org download URL; client streams this.
 
     Error:
       type: object

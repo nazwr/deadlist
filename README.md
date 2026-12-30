@@ -26,15 +26,17 @@ With Deadlist, you can download audio files in any of the formats available, reg
 | Help              | -h, --help      | Show help documentation                                    |
 | Version           | -v, --version   | Show version of DeadList                                   |
 | Quiet             | -q, --quiet     | Suppresses logger output for run                           |
-| Dry Run           | --dry-run       | Preview mode - shows what would be downloaded without downloading |
+| Links Only        | --links-only    | Print each track URL without downloading. Ignores --directory |
 
 
 ### Advanced Usage
 #### Custom download location
 `deadlist -f mp3 -i gd1977-05-09.123480.sbd.miller.flac16 -d /path/to/downloads`
 
-#### Preview before downloading
-`deadlist -f mp3 -i gd1977-05-08 --dry-run`
+#### Print track links without downloading
+`deadlist -f mp3 -i gd1977-05-08 --links-only`
+
+Add `--quiet` to print only the links.
 
 #### Download multiple shows quietly
 `deadlist -f mp3 -i gd1977-05-08,gd1978-05-05,gd1979-05-05 --quiet`
@@ -46,9 +48,23 @@ With Deadlist, you can download audio files in any of the formats available, reg
 - **Smart file naming**: Sanitizes problematic characters (like slashes) in song titles
 - **Download tracking**: Shows progress with "Downloaded X/Y tracks successfully!" summary and "Processing show 1/3" for batches
 - **Graceful error handling**: If a show isn't available in the requested format, it's skipped and others continue
-- **Preview mode**: Use `--dry-run` to see what would be downloaded without actually downloading
+- **Links only**: Use `--links-only` to get each track's URL without downloading anything
 - **Quiet mode**: Use `--quiet` to suppress informational output, showing only errors
 - **Customizable output**: Specify download location or use default `./shows/` directory
+
+## Using DeadList from Ruby
+```ruby
+require 'deadlist'
+
+show = Show.new('gd1977-05-08', 'mp3', logger: Logger.new(nil))
+show.to_h              # show details plus tracks, each with position, title, filename, url and length (seconds)
+show.available_formats # e.g. ["flac", "mp3"]
+```
+
+## Upgrading from 1.x
+* `--dry-run` has been removed. Use `--links-only`.
+* `Downloader#get` now takes only a track and fetches `track.url`. `Downloader#download_url_for_show` has been removed.
+* `Track.new` now also takes the show identifier.
 
 ## How do I find the identifier of the show I want to download?
 * IDs can be found in the details section at the bottom of the page (just above reviews), alongside 'Lineage' and 'Transferred by' etc.
