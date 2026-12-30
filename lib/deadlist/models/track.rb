@@ -2,6 +2,8 @@ require 'erb'
 
 class Track
   BASE_DOWNLOAD_URL = 'https://archive.org/download'
+  # Plain seconds, mm:ss or h:mm:ss, with parts after the first no higher than 59
+  CLOCK_TIME = /\A\d+(:[0-5]?\d){0,2}(\.\d+)?\z/
 
   attr_reader :pos, :title, :filename, :url, :length
 
@@ -24,11 +26,12 @@ class Track
     path.split('/', -1).map { |part| ERB::Util.url_encode(part) }.join('/')
   end
 
-  # archive.org reports seconds ("305.12") or clock time ("05:05", "1:02:03")
+  # archive.org reports seconds ("305.12") or clock time ("05:05", "1:02:03").
+  # The first part can be any size, so "75:00" is 75 minutes.
   def parse_length(value)
-    parts = value.to_s.split(':', -1).map { |part| Float(part, exception: false) }
-    return nil if parts.empty? || parts.include?(nil)
+    match = CLOCK_TIME.match(value.to_s)
+    return nil unless match
 
-    parts.reduce(0) { |total, part| total * 60 + part }.to_f
+    match[0].split(':').reduce(0) { |total, part| total * 60 + part.to_f }.to_f
   end
 end
