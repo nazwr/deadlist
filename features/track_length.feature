@@ -11,6 +11,11 @@ Feature: Track length edge cases
     Then the output should be a JSON list of 1 show
     And JSON track 1 should have a length of 396 seconds
 
+  Scenario: Minutes can run past 59 when there is no hours part
+    Given a show with a track of length "75:00"
+    When the show is initialized with format "mp3"
+    Then track 1 should have a length of 4500 seconds
+
   Scenario Outline: A length that isn't a real clock time is left empty
     Given a show with a track of length "<reported>"
     When the show is initialized with format "mp3"

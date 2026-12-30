@@ -206,7 +206,7 @@ components:
         title: { type: string }
         length:
           type: [number, 'null']
-          description: Track length in seconds, or null if archive.org omits it
+          description: Track length in seconds, or null if archive.org omits it or reports something that isn't a time
         filename: { type: string }
         url:
           type: string
