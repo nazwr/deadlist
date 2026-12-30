@@ -17,7 +17,7 @@ config:
 request:
   variables:
     - name: show_id
-      value: gd1972-11-13.159120.aud.ryan.welch.miller.clugston.flac1648
+      value: gd1977-05-08.111493.mtx.seamons.sbeok.flac16
 bundled: false
 extensions:
   bruno:
